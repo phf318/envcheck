@@ -1,0 +1,78 @@
+
+## 指纹
+### 获取DRM ID
+这个是很多大厂很核心的设备指纹，包括某美，某盾的sdk都在收集。
+这个DRM是水印相关，主要为了处理不同手机加水印的唯一ID 核心的是一个叫deviceUniqueId 的东西，这玩意是一个随机的32位字节数组。
+很多大厂用这个作为核心的设备指纹，不仅在Java层进行获取，还有在Native层进行获取，在后面Native设备指纹会再次介绍到
+具体是通过dlsym去导入链接上libmediandk.so，然后调用getPropertyByteArray函数去获取
+
+
+### system prop
+这个也不说了，也是必收集的字段，通过system_property_get函数去获取，包括以下字段，其中既有与设备指纹相关的，比如说buildid和fingerprint等等，也有可以用于风控的（sys.usb.state，ro.setupwizard.mode这些）
+Build(system_property_get & system_property_read)(重要)
+之前在Java层介绍了，Java获取最终总的是native_get，而native_get底层走的就是这个system_property_get 。
+在介绍之前我们需要先看看这个函数的源码，android 9以上和9以下实现的方式是不同的
+
+
+### boot id
+cat命令读取/proc/sys/kernel/random/boot_id，这个也是大厂必用的一个关键的设备指纹字段。
+设备信息是唯一，比如常见的有Native获取DRM，popen cat  /sys/devices/soc0/serial_number，
+svc读取bootid并且保存到文件，netlinker获取网卡。都是很常见并且隐蔽的的设备指纹
+这个值类似一个UUID，SVC读取这个值，然后将这个值保存到私有目录。
+跟DRM ID 相比，好处就是不同App读取的值是一样的。一个设备指纹占比很重的值。
+/proc/sys/kernel/random/uuid
+同上
+/sys/block/mmcblk0/device/cid
+同上
+/sys/devices/soc0/serial_number
+
+### 内核文件
+内核文件指的是系统的相关文件，很多大厂会直接通过popen cat或者直接fopen只读的方式去读取文件内容。核心的也就那几个。
+一般读取的时候都是直接svc openat 。
+
+
+### build.prop相关
+"/system/build.prop"
+
+"/odm/etc/build.prop"
+
+"/product/build.prop"
+
+"/vendor/build.prop"
+
+主要就是这四个文件，在低版本这个文件可以直接去读
+
+
+### Root检测
+检测手机的root环境，是否越狱等，当然现在检测的纬度也不只是去检测su文件那么简单，比如通过技术手段去扫描magisk等关键字，
+maps里面，mount 里面，通过检测magisk端口等都可以石锤当前用户是否存在root。包括比如riru ,edxp ,lsp等moudle，特征文件，都可以认定为当前手机存在Root，
+客户端只需要做的是尽可能的收集准确，至于具体确认与否，取决于策略，而策略又取决于这个字段是否可行，可信度达到多少以上可用 。
+
+
+## 环境检测
+
+### root
+    文件目录 / 包名
+    环境变量
+
+
+### frida
+
+
+### xposed
+
+
+### 模拟器检测
+    文件目录
+    system.prop 字段
+
+
+### BL锁
+
+
+### 运行进程检测
+
+
+### 安装列表检测 （检测包名
+    遍历 /data/data
+
